@@ -43,17 +43,19 @@ fn main() {
             let path = entry.path();
             if !excludes.iter().any(|e| path.starts_with(e)) {
                 if extensions.iter().any(|ext| path.extension().map_or(false, |e| e.to_str() == Some(*ext))) {
-                    let content = std::fs::read_to_string(&path);
-                    if let Err(read_err) = content {
-                        eprintln!("Skipping {} due to error: {}", path.display(), read_err);
-                        continue;
-                    } else {
-                        let relative_path = path.to_str()
-                            .expect("Failed to convert file path to string")
-                            .replace(input_dir, "./");
-                        _ = output.write_all(format!("### File: {}\n", relative_path).as_bytes());
-                        _ = output.write_all(content.unwrap().as_bytes());
-                        _ = output.write_all(b"\n\n");
+                    match std::fs::read_to_string(&path) {
+                        Err(read_err) => {
+                            eprintln!("Skipping {} due to error: {}", path.display(), read_err);
+                            continue;
+                        }
+                        Ok(content) => {
+                            let relative_path = path.to_str()
+                                                    .expect("Failed to convert file path to string")
+                                                    .replace(input_dir, ".");
+                            _ = output.write_all(format!("### File: {}\n", relative_path).as_bytes());
+                            _ = output.write_all(content.as_bytes());
+                            _ = output.write_all(b"\n\n");
+                        }
                     }
                 } else {
                     continue;
