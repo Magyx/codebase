@@ -32,7 +32,9 @@ fn main() {
     let extensions: Vec<&str> = args.extensions.split(',').collect();
     let excludes: Vec<&str> = args.exclude.split(',').collect();
 
-    let mut file_paths = Vec::new();
+    let input_dir = input_dir.to_str().expect("Failed to convert input directory to string");
+    let mut output = std::fs::File::create(&output_file)
+        .expect("Failed to create output file");
     for entry in walkdir::WalkDir::new(&input_dir)
         .into_iter()
         .filter_map(Result::ok)
@@ -41,32 +43,22 @@ fn main() {
             let path = entry.path();
             if !excludes.iter().any(|e| path.starts_with(e)) {
                 if extensions.iter().any(|ext| path.extension().map_or(false, |e| e.to_str() == Some(*ext))) {
-                    file_paths.push(path.to_path_buf());
+                    let content = std::fs::read_to_string(&path);
+                    if let Err(read_err) = content {
+                        eprintln!("Skipping {} due to error: {}", path.display(), read_err);
+                        continue;
+                    } else {
+                        let relative_path = path.to_str()
+                            .expect("Failed to convert file path to string")
+                            .replace(input_dir, "./");
+                        _ = output.write_all(format!("### File: {}\n", relative_path).as_bytes());
+                        _ = output.write_all(content.unwrap().as_bytes());
+                        _ = output.write_all(b"\n\n");
+                    }
+                } else {
+                    continue;
                 }
             }
-        }
-    }
-
-    if file_paths.is_empty() {
-        eprintln!("No files found with the specified extensions.");
-        return;
-    }
-
-    let input_dir = input_dir.to_str().expect("Failed to convert input directory to string");
-    let mut output = std::fs::File::create(&output_file)
-        .expect("Failed to create output file");
-    for file_path in file_paths {
-        let content = std::fs::read_to_string(&file_path);
-        if let Err(read_err) = content {
-            eprintln!("Skipping {} due to error: {}", file_path.display(), read_err);
-            continue;
-        } else {
-            let relative_path = file_path.to_str()
-                .expect("Failed to convert file path to string")
-                .replace(input_dir, "./");
-            _ = output.write_all(format!("### File: {}\n", relative_path).as_bytes());
-            _ = output.write_all(content.unwrap().as_bytes());
-            _ = output.write_all(b"\n\n");
         }
     }
 }
