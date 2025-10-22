@@ -17,8 +17,8 @@ struct Args {
     root: String,
 
     /// Output file path
-    #[arg(short, long, default_value = "codebase.txt")]
-    output: String,
+    #[arg(short, long)]
+    output: Option<String>,
 
     /// File extensions to include (e.g., "rs,js,py")
     #[arg(short, long, default_value = "py,java,js,hpp,cpp,h,c,rs,toml,wgsl")]
@@ -47,7 +47,11 @@ fn main() {
         .collect();
     let excludes: HashSet<String> = args.exclude.split(',').map(String::from).collect();
 
-    let file = std::fs::File::create(&args.output).expect("Failed to create output file");
+    let file =
+        std::fs::File::create(args.output.unwrap_or_else(|| {
+            format!("{}.txt", input_dir.file_name().unwrap().to_str().unwrap())
+        }))
+        .expect("Failed to create output file");
     let mut output = BufWriter::new(file);
     for entry in walkdir::WalkDir::new(&input_dir)
         .sort_by_file_name()
