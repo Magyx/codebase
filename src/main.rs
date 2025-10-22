@@ -30,7 +30,7 @@ struct Args {
 }
 
 fn to_relative<'a>(path: &'a Path, from: &Path) -> Cow<'a, str> {
-    path.strip_prefix(&from)
+    path.strip_prefix(from)
         .expect("Failed to strip input_dir prefix")
         .to_string_lossy()
 }
@@ -57,16 +57,14 @@ fn main() {
                 let path = to_relative(e.path(), &input_dir);
                 !excludes.iter().any(|c| path.contains(c))
             } else {
-                e.path()
-                    .extension()
-                    .map_or(false, |e| extensions.contains(e))
+                e.path().extension().is_some_and(|e| extensions.contains(e))
             }
         })
         .filter_map(Result::ok)
         .filter(|e| e.file_type().is_file())
     {
         let path = entry.path();
-        match std::fs::read_to_string(&path) {
+        match std::fs::read_to_string(path) {
             Ok(content) => {
                 writeln!(output, "### File: {} ###", to_relative(path, &input_dir)).ok();
                 writeln!(output, "{}", content).ok();
