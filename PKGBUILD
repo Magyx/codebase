@@ -7,8 +7,13 @@ url="https://github.com/Magyx/codebase"
 license=('MIT')
 depends=('gcc-libs')
 makedepends=('rust' 'cargo')
-source=("$pkgname-$pkgver::https://github.com/Magyx/codebase/archive/refs/tags/v$pkgver.tar.gz")
+source=("$pkgname-$pkgver.tar.gz::https://github.com/Magyx/codebase/archive/refs/tags/v$pkgver.tar.gz")
 sha256sums=('450ce1d8f30b9ae8a47b83086547461b210b04570a6434bc15aff1429eaed55a')
+
+prepare() {
+  cd "$pkgname-$pkgver"
+  cargo fetch --locked
+}
 
 build() {
   cd "$pkgname-$pkgver"
